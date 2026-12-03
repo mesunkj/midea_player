@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import PhotoWall from '../components/PhotoWall';
 import GridCell from '../components/GridCell';
+import PlaybackProgressBadge from '../components/PlaybackProgressBadge';
 import { useViewportDb } from '../hooks/useViewportDb';
+import { usePlaybackProgress } from '../hooks/usePlaybackProgress';
 
 interface Props {
   directories:   string[];
@@ -23,6 +25,9 @@ const PlaybackView: React.FC<Props> = ({ directories, layout, intervalTime, orde
 
   // 載入 Viewport DB（支援自訂 DB 路徑）
   const { getViewport, rawDb, isLoaded: dbLoaded } = useViewportDb(directories, dbRootDir);
+
+  // 追蹤本輪播放進度（不干擾各格計時器與既有功能）
+  const { seenCount, reportImageShown } = usePlaybackProgress(images);
 
   // Kiosk 模式：3 秒無動作自動隱藏
   useEffect(() => {
@@ -202,6 +207,7 @@ const PlaybackView: React.FC<Props> = ({ directories, layout, intervalTime, orde
               step={pageSize} 
               transition={transition}
               getViewport={getViewport}
+              onImageShown={reportImageShown}
             />
           </div>
         ))}
@@ -211,6 +217,7 @@ const PlaybackView: React.FC<Props> = ({ directories, layout, intervalTime, orde
         display: 'flex', gap: '20px', alignItems: 'center',
         opacity: isIdle ? 0 : 1, transition: 'opacity 0.5s ease', pointerEvents: isIdle ? 'none' : 'auto'
       }}>
+        <PlaybackProgressBadge current={seenCount} total={images.length} />
         <button onClick={toggleFullScreen} style={{ ...ctrlBtnStyle, backgroundColor: '#555' }}>
           ⛶ 全螢幕
         </button>

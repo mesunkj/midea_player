@@ -11,6 +11,8 @@ interface Props {
   transition:   string;
   /** 可選：預先掃描的 Viewport DB 查詢函式，有結果時跳過即時 AI */
   getViewport?: (imagePath: string) => AiCropResult | undefined;
+  /** 可選：回報目前顯示的圖片索引（供外層統計本輪播放進度） */
+  onImageShown?: (imageIndex: number, step: number) => void;
 }
 
 const TRANSITIONS = ['fade', 'slide', 'zoom', 'blur', 'wipe'];
@@ -63,7 +65,7 @@ function getBackgroundStyle(aiCrop: AiCropResult | null): React.CSSProperties {
 // GridCell 組件
 // ============================================================
 
-const GridCell: React.FC<Props> = ({ images, directories, initialIndex, intervalTime, step, transition, getViewport }) => {
+const GridCell: React.FC<Props> = ({ images, directories, initialIndex, intervalTime, step, transition, getViewport, onImageShown }) => {
   const [currentIndex, setCurrentIndex] = useState(initialIndex);
   const [isPlaying, setIsPlaying]       = useState(true);
   const [isHovered, setIsHovered]       = useState(false);
@@ -90,6 +92,13 @@ const GridCell: React.FC<Props> = ({ images, directories, initialIndex, interval
 
   // 當前 active layer 的 AI 結果
   const activeCrop = layer === 0 ? aiCropA : aiCropB;
+
+  // ── 通知外層目前顯示的圖片索引（用於統計本輪進度） ─────────
+  useEffect(() => {
+    if (images.length > 0 && onImageShown) {
+      onImageShown(currentIndex % images.length, step);
+    }
+  }, [currentIndex, images.length, step, onImageShown]);
 
   // ── 自動播放計時器 ────────────────────────────────────────
   useEffect(() => {
